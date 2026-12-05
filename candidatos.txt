@@ -1,0 +1,4 @@
+3
+10;Clara Fagundes;Partido A
+20;Felipe de Mendonça;Partido B
+30;Janisson Siqueira;Partido C

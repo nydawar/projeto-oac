@@ -10,8 +10,6 @@
 
 #"vetor" candidatos
 
-MAX_CANDIDATOS: .eqv 10
-
 candidates: .space 880
 
 # Quantidade de candidatos carregados
@@ -93,18 +91,197 @@ main:
     addu $t0, $t0, $v0
     sb $zero, 0($t0)
     
-     # Ler quantidade de candidatos
-    la $t0, buffer
-    lb $t1, 0($t0)
+    
+    # interpretar o buffer e preencher candidatos
 
-    addi $t1, $t1, -48#aqui é o cálculo para descobrir a quantidade de candidatos
-    #0 = 48
-    #1 = 49
-    #...
-    #9 = 57
+    la $s1, buffer       # Ponteiro para percorrer o buffer
 
-    sw $t1, qtd_candidatos
+    #1. ler quantidade de candidatos presente no incio do arquivo
 
+    li $s3, 0            # Acumulador da quantidade
+
+ler_quantidade:
+
+    lbu $t0, 0($s1)
+
+    beq $t0, 10, fim_quantidade  # Quebra de linha
+    beq $t0, 13, fim_quantidade  # Volta para o inicio da linha 
+    beq $t0, $zero, fim_quantidade
+
+    addi $t0, $t0, -48  # Converte ASCII para inteiro, porque ele recebe como um ASCII ao invés de um número inteiro, por isso a conversão
+
+    li $t2, 10
+    mul $s3, $s3, $t2 #(multiplica o valor entre dois registradores e guarda 
+    addu $s3, $s3, $t0 #faz a soma entre dois registradores e guarda. A diferença entre add é que esse não "estoura" o número de 32 bits, ficando no limite
+    addi $s1, $s1, 1
+    j ler_quantidade
+
+fim_quantidade:
+
+    sw $s3, qtd_candidatos
+
+    # Pular quebra de linha (pode ser LF ou CRLF) (são códigos da tabela ASCII para represnetar a quebra de linha tanto no windows, o primeior, quanto no linux;
+
+pular_quebra:
+
+    lbu $t0, 0($s1)
+
+    beq $t0, 10, avancar_quebra
+    beq $t0, 13, avancar_quebra
+    j iniciar_candidatos
+
+avancar_quebra:
+
+    addi $s1, $s1, 1
+    j pular_quebra
+
+
+    # 2. percorrer candidatos
+    
+iniciar_candidatos:
+
+    li $s4, 0            # Índice do candidato
+
+loop_candidatos:
+
+    bge $s4, $s3, fim_leitura_candidatos# se $s4, que é onde está guardado a quantidade, for maior ou igual à quantidade de candidatos, encerra o laço.
+
+    lbu $t0, 0($s1) #ler um caractere do buffer
+    beq $t0, $zero, fim_leitura_candidatos # verifica se chegou ao final do arquivo
+
+    # Calcular endereço do candidato:
+    # candidates + (indice * 88)
+
+    li $t2, TAM_CANDIDATO
+    mul $t2, $s4, $t2
+
+    la $t3, candidates
+    addu $t3, $t3, $t2
+
+
+    # 3. ler número do candidato
+
+    li $t1, 0            # Acumulador do número
+
+ler_numero:
+
+    lbu $t0, 0($s1)
+
+    beq $t0, 59, fim_numero  # ler até o ponto e vírgula, o que significa que ele lê apenas o número do candidato
+
+    addi $t0, $t0, -48
+
+    li $t2, 10
+    mul $t1, $t1, $t2
+    addu $t1, $t1, $t0
+
+    addi $s1, $s1, 1
+    j ler_numero
+
+fim_numero:
+
+    sw $t1, OFFSET_NUMERO($t3) #guarda o número do candidato
+
+    addi $s1, $s1, 1  # Pular ';'
+
+
+    # 4. ler nome do candidato
+
+    addi $t4, $t3, OFFSET_NOME
+
+    li $t5, 0          # Contador de caracteres
+
+ler_nome:
+
+    lbu $t0, 0($s1)
+
+    beq $t0, 59, fim_nome  # Encontrou ';'
+
+    beq $t0, $zero, fim_nome
+
+    # Limite: 49 caracteres + '\0'
+
+    bge $t5, 49, pular_nome
+
+    sb $t0, 0($t4)
+    addi $t4, $t4, 1
+
+pular_nome:
+
+    addi $t5, $t5, 1
+    addi $s1, $s1, 1
+
+    j ler_nome
+
+fim_nome:
+
+    sb $zero, 0($t4)   # Terminador nulo
+
+    addi $s1, $s1, 1   # Pular ';'
+
+
+    # 5. ler partido do candidato
+
+    addi $t4, $t3, OFFSET_PARTIDO
+
+    li $t5, 0
+
+ler_partido:
+
+    lbu $t0, 0($s1)
+
+    beq $t0, 10, fim_partido  # '\n'
+    beq $t0, 13, fim_partido  # '\r'
+    beq $t0, $zero, fim_partido
+
+    # Limite: 29 caracteres + '\0'
+
+    bge $t5, 29, pular_partido
+
+    sb $t0, 0($t4)
+    addi $t4, $t4, 1
+
+pular_partido:
+
+    addi $t5, $t5, 1
+    addi $s1, $s1, 1
+
+    j ler_partido
+
+fim_partido:
+
+    sb $zero, 0($t4)
+
+
+    # 6. inicializar votos
+
+    sw $zero, OFFSET_VOTOS($t3)
+
+
+    # 7. avançar para o próximo candidato
+
+pular_linha:
+
+    lbu $t0, 0($s1)
+
+    beq $t0, 10, avancar_linha
+    beq $t0, 13, avancar_linha
+    j proximo_candidato
+
+avancar_linha:
+
+    addi $s1, $s1, 1
+    j pular_linha
+
+proximo_candidato:
+
+    addi $s4, $s4, 1
+    j loop_candidatos
+
+
+fim_leitura_candidatos:
+
+    
     # Exibir quantidade de candidatos
     lw $a0, qtd_candidatos
     li $v0, 1

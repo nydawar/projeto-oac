@@ -80,19 +80,20 @@ main:
     bltz $v0, erro_abertura #verifica se é menor que zero, se for menor que 
     #zero para a abertura do arquivo, ocorre um erro e é feito o desvio;
 
-    move $s0, $v0 #copia o que está em um registrador para outro;
+    move $s0, $v0 #número que o sistema operacional fornece para identificar um arquivo que foi aberto em a0. Utilizado depois para identificar qual arquivo será lido ou fechado.
 
     #ler arquivo
 
     li $v0, 14 #syscall 14, para leitura do arquivo
-    move $a0, $s0
-    la $a1, buffer
-    li $a2, 1023
+    move $a0, $s0 # Informa o  número para identificar o arquivo.
+    la $a1, buffer # Informa o endereço onde os dados serão armazenados.
+    li $a2, 1023 # Define a quantidade máxima de bytes a serem lidos.
     syscall
 
-    bltz $v0, erro_leitura
+    bltz $v0, erro_leitura # desvia para erro_abertura se o retorno da abertura for negativo, o valor fica negativo quando a syscall 13 tenta abir o arquivo, mas não consegue
 
-    # Adiciona terminador nulo. Significa que coloca um \0 no final da string
+    # Adiciona o terminador nulo (\0) após os bytes lidos,
+    # indicando o final da string armazenada no buffer.
     la $t0, buffer
     addu $t0, $t0, $v0
     sb $zero, 0($t0)
@@ -108,7 +109,7 @@ main:
 
 ler_quantidade:
 
-    lbu $t0, 0($s1)
+    lbu $t0, 0($s1) # lbu lê um único byte da memória e coloca seu valor em um registrador.lê um byte do endereço apontado por $s1.
 
     beq $t0, 10, fim_quantidade  # Quebra de linha
     beq $t0, 13, fim_quantidade  # Volta para o inicio da linha 
@@ -117,16 +118,17 @@ ler_quantidade:
     addi $t0, $t0, -48  # Converte ASCII para inteiro, porque ele recebe como um ASCII ao invés de um número inteiro, por isso a conversão
 
     li $t2, 10
-    mul $s3, $s3, $t2 #(multiplica o valor entre dois registradores e guarda 
+    mul $s3, $s3, $t2 ## Multiplica a quantidade acumulada por 10.
     addu $s3, $s3, $t0 #faz a soma entre dois registradores e guarda. A diferença entre add é que esse não "estoura" o número de 32 bits, ficando no limite
     addi $s1, $s1, 1
     j ler_quantidade
 
 fim_quantidade:
 
-    sw $s3, qtd_candidatos
+    sw $s3, qtd_candidatos # Armazena a quantidade de candidatos na variável.
 
-    # Pular quebra de linha (pode ser LF ou CRLF) (são códigos da tabela ASCII para represnetar a quebra de linha tanto no windows, o primeior, quanto no linux;
+    # Avança pelos caracteres de quebra de linha (CR e/ou LF)
+    # até encontrar o início dos dados do primeiro candidato.
 
 pular_quebra:
 
@@ -138,7 +140,7 @@ pular_quebra:
 
 avancar_quebra:
 
-    addi $s1, $s1, 1
+    addi $s1, $s1, 1 # Avança uma posição no buffer para ignorar o caractere de quebra de linha.
     j pular_quebra
 
 
@@ -146,23 +148,23 @@ avancar_quebra:
     
 iniciar_candidatos:
 
-    li $s4, 0            # Índice do candidato
+    li $s4, 0   Índice do candidato
 
 loop_candidatos:
 
-    bge $s4, $s3, fim_leitura_candidatos# se $s4, que é onde está guardado a quantidade, for maior ou igual à quantidade de candidatos, encerra o laço.
-
+    bge $s4, $s3, fim_leitura_candidatos# # Encerra o laço quando o índice ($s4) for maior ou igual à quantidade de candidatos ($s3).
+    
     lbu $t0, 0($s1) #ler um caractere do buffer
     beq $t0, $zero, fim_leitura_candidatos # verifica se chegou ao final do arquivo
 
     # Calcular endereço do candidato:
     # candidates + (indice * 88)
 
-    li $t2, TAM_CANDIDATO
-    mul $t2, $s4, $t2
+    li $t2, TAM_CANDIDATO # Carrega o tamanho de um candidato (88 bytes).
+    mul $t2, $s4, $t2 # Calcula o deslocamento até o candidato atual.
 
-    la $t3, candidates
-    addu $t3, $t3, $t2
+    la $t3, candidates #carrega o denreço inicial daquele candidato no registrador
+    addu $t3, $t3, $t2 # Soma o deslocamento ao endereço inicial, obtendo o endereço do candidato atual.
 
 
     # 3. ler número do candidato
@@ -181,8 +183,8 @@ ler_numero:
     mul $t1, $t1, $t2
     addu $t1, $t1, $t0
 
-    addi $s1, $s1, 1
-    j ler_numero
+    addi $s1, $s1, 1 # Avança para o próximo caractere do buffer.
+    j ler_numero # Retorna ao início do laço para ler o próximo dígito.
 
 fim_numero:
 
@@ -193,9 +195,9 @@ fim_numero:
 
     # 4. ler nome do candidato
 
-    addi $t4, $t3, OFFSET_NOME
+    addi $t4, $t3, OFFSET_NOME # Calcula o endereço inicial do campo nome.
 
-    li $t5, 0          # Contador de caracteres
+    li $t5, 0 # Inicializa o contador de caracteres do nome.
 
 ler_nome:
 
@@ -281,7 +283,7 @@ avancar_linha:
 
 proximo_candidato:
 
-    addi $s4, $s4, 1
+    addi $s4, $s4, 1 # Incrementa o índice para acessar o próximo candidato.
     j loop_candidatos
 
 
@@ -290,31 +292,31 @@ fim_leitura_candidatos:
    
     # Exibir candidatos armazenados no vetor
 
-    li $v0, 4
+    li $v0, 4 # syscall 4 para a impressão de string
     la $a0, msg_candidatos
-    syscall
+    syscall 
 
     li $s4, 0 # Índice do candidato
     
 imprimir_candidatos:
 
-    bge $s4, $s3, fim_impressao
+    bge $s4, $s3, fim_impressao # desvia quando o pindice for maior ou igual a quantidade
 
     # Calcular endereço do candidato
-    li $t2, TAM_CANDIDATO
-    mul $t2, $s4, $t2
+    li $t2, TAM_CANDIDATO #Coloca o tamanho de um candidato (88 bytes) em $t2
+    mul $t2, $s4, $t2 #faz o calculo para ir para o próximo candidato
 
-    la $t3, candidates
-    addu $t3, $t3, $t2
+    la $t3, candidates #carrega o denreço inicial daquele candidato no registrador
+    addu $t3, $t3, $t2 # Soma o deslocamento ao endereço inicial, assim passa a apontar para o candidato atual
 
     # Imprimir número
     li $v0, 4
     la $a0, msg_numero
-    syscall
+    syscall #syscall 4 imprime string
 
     li $v0, 1
-    lw $a0, OFFSET_NUMERO($t3)
-    syscall
+    lw $a0, OFFSET_NUMERO($t3) #pegue o conteúdo que está no endereço apontado por $t3, sem avançar nenhum byte.
+    syscall # syscall 1 imprime inteiros
 
     # Imprimir nome
     li $v0, 4
@@ -322,7 +324,7 @@ imprimir_candidatos:
     syscall
 
     li $v0, 4
-    addi $a0, $t3, OFFSET_NOME
+    addi $a0, $t3, OFFSET_NOME #Avançamos 4 bytes para chegar ao início do nome.
     syscall
 
     # Imprimir partido
@@ -344,13 +346,13 @@ imprimir_candidatos:
     syscall
 
     # Próximo candidato
-    addi $s4, $s4, 1
+    addi $s4, $s4, 1 #incrementa o índice em um.
     j imprimir_candidatos
 
 fim_impressao:
 
     # Fechar arquivo
-    li $v0, 16
+    li $v0, 16 # Seleciona a syscall de fechamento do arquivo.
     move $a0, $s0
     syscall
 

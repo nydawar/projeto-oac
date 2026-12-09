@@ -53,6 +53,12 @@ buffer: .space 1024
 msg_erro_abertura: .asciiz "Erro ao abrir arquivo!\n"
 msg_erro_leitura:  .asciiz "Erro ao ler arquivo!\n"
 
+msg_candidatos: .asciiz "\nCandidatos carregados:\n"
+msg_numero:     .asciiz "\nNumero: "
+msg_nome:       .asciiz "\nNome: "
+msg_partido:    .asciiz "\nPartido: "
+msg_votos:      .asciiz "\nVotos: "
+
 .text
 
 .globl main
@@ -282,15 +288,69 @@ proximo_candidato:
 fim_leitura_candidatos:
 
    
-    #exibir o que há dentro do arquivo
+    # Exibir candidatos armazenados no vetor
 
-    li $v0, 4 #syscall 4 imrpime uma string
-    la $a0, buffer
+    li $v0, 4
+    la $a0, msg_candidatos
     syscall
 
-  #erro ao fechar
+    li $s4, 0 # Índice do candidato
+    
+imprimir_candidatos:
 
-    li $v0, 16 # syscall 16 corresponde ao fechamento do arquivo
+    bge $s4, $s3, fim_impressao
+
+    # Calcular endereço do candidato
+    li $t2, TAM_CANDIDATO
+    mul $t2, $s4, $t2
+
+    la $t3, candidates
+    addu $t3, $t3, $t2
+
+    # Imprimir número
+    li $v0, 4
+    la $a0, msg_numero
+    syscall
+
+    li $v0, 1
+    lw $a0, OFFSET_NUMERO($t3)
+    syscall
+
+    # Imprimir nome
+    li $v0, 4
+    la $a0, msg_nome
+    syscall
+
+    li $v0, 4
+    addi $a0, $t3, OFFSET_NOME
+    syscall
+
+    # Imprimir partido
+    li $v0, 4
+    la $a0, msg_partido
+    syscall
+
+    li $v0, 4
+    addi $a0, $t3, OFFSET_PARTIDO
+    syscall
+
+    # Imprimir quantidade de votos
+    li $v0, 4
+    la $a0, msg_votos
+    syscall
+
+    li $v0, 1
+    lw $a0, OFFSET_VOTOS($t3)
+    syscall
+
+    # Próximo candidato
+    addi $s4, $s4, 1
+    j imprimir_candidatos
+
+fim_impressao:
+
+    # Fechar arquivo
+    li $v0, 16
     move $a0, $s0
     syscall
 

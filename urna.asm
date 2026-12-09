@@ -281,11 +281,6 @@ proximo_candidato:
 
 fim_leitura_candidatos:
 
-    
-    # Exibir quantidade de candidatos
-    lw $a0, qtd_candidatos
-    li $v0, 1
-    syscall
    
     #exibir o que há dentro do arquivo
 

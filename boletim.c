@@ -1,5 +1,4 @@
 //Código usado para gerar boletim zerado (Apenas para facilitar o uso)
-
 #include <stdio.h>
 
 typedef struct Candidato {
@@ -51,20 +50,42 @@ void salvarBoletim(Candidato List[], int qtd) {
 
 int main() {
     Candidato lista[100];
+    int qtd = 0;            /* quantidade de candidatos já cadastrados */
+    int opcao;
 
-    /* Código de teste: cadastra candidatos e gera o boletim de urna vazio */
-    addCandidato(17, "Joao",       "Partido Verde",    lista, 0);
-    addCandidato(13, "Maria",      "Partido Azul",     lista, 1);
-    addCandidato(22, "Pedro",      "Partido Amarelo",  lista, 2);
-    addCandidato(40, "Ana",        "Partido Vermelho", lista, 3);
+    do {
+        printf("\n===== URNA - CADASTRO DE CANDIDATOS =====\n");
+        printf("1 - Inserir candidato\n");
+        printf("2 - Salvar boletim de urna (votos zerados)\n");
+        printf("0 - Sair\n");
+        printf("Opcao: ");
+        scanf("%d", &opcao);
 
-    salvarBoletim(lista, 4);
+        if (opcao == 1) {
+            if (qtd >= 100) {
+                printf("Lista cheia!\n");
+            } else {
+                int num;
+                char nome[30];
+                char partido[30];
 
-    /* Mostra na tela o que foi gravado, para conferência */
-    printf("\n%-8s %-30s %-30s %s\n", "Numero", "Nome", "Partido", "Votos");
-    for (int i = 0; i < 4; i++) {
-        printf("%-8d %-30s %-30s %d\n", lista[i].Numero, lista[i].Nome, lista[i].Partido, lista[i].Votos);
-    }
+                printf("Codigo (numero) do candidato: ");
+                scanf("%d", &num);
+                printf("Nome do candidato: ");
+                scanf("%s", nome);
+                printf("Partido do candidato: ");
+                scanf("%s", partido);
+
+                addCandidato(num, nome, partido, lista, qtd);
+                qtd++;
+                printf("Candidato cadastrado! Total: %d\n", qtd);
+            }
+        } else if (opcao == 2) {
+            salvarBoletim(lista, qtd);
+        } else if (opcao != 0) {
+            printf("Opcao invalida!\n");
+        }
+    } while (opcao != 0);
 
     return 0;
 }

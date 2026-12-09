@@ -1,155 +1,153 @@
 .data
 
-# "struct" candidato
 .eqv TAM_CANDIDATO 88
-.eqv OFFSET_NUMERO 0
-.eqv OFFSET_NOME 4
+.eqv OFFSET_NUMERO  0
+.eqv OFFSET_NOME    4
 .eqv OFFSET_PARTIDO 54
-.eqv OFFSET_VOTOS 84
+.eqv OFFSET_VOTOS   84
 .eqv MAX_CANDIDATOS 10
-
-#"vetor" candidatos
-
-MAX_CANDIDATOS: .eqv 10
 
 candidates: .space 880
 
-# Quantidade de candidatos carregados
 qtd_candidatos: .word 0
-
-#Conta votos
 
 votos_brancos: .word 0
 votos_nulos:   .word 0
 total_votos:   .word 0
 
-#dito isso, senhores, o que eu poderia comparar o que está acima com algo mais
-# "legível" em uma linguagem mais familiar? Assim:
-#typedef struct {
-#    int numero;
-#    char nome[50];
-#    char partido[30];
-#    int votos;
-#} Candidato;
-#Candidato candidates[10];
-
-#--------------------------------------
-# Já que eu acesso tudo por bytes, como eu poderia acessar as 10 posições?
-#tabelinha para ajudar:VETOR: candidates
-
-#CANDIDATO 1:  0 a 87
-#CANDIDATO 2:  88 a 175
-#CANDIDATO 3:  176 a 263
-#CANDIDATO 4:  264 a 351
-#CANDIDATO 5:  352 a 439
-#CANDIDATO 6:  440 a 527
-#CANDIDATO 7:  528 a 615
-#CANDIDATO 8:  616 a 703
-#CANDIDATO 9:  704 a 791
-#CANDIDATO 10: 792 a 879
-
 arquivo: .asciiz "candidatos.txt"
 
 buffer: .space 1024
 
-msg_erro_abertura: .asciiz "Erro ao abrir arquivo!\n"
-msg_erro_leitura:  .asciiz "Erro ao ler arquivo!\n"
+msg_erro_abertura:    .asciiz "Erro ao abrir arquivo !\n"
+msg_erro_leitura:     .asciiz "Erro ao ler arquivo !\n"
+msg_arquivo_vazio:    .asciiz "Erro : arquivo vazio !\n"
+msg_qtd_invalida:     .asciiz "Erro : quantidade de candidatos invalida !\n"
+msg_qtd_candidatos:   .asciiz "Quantidade de candidatos : "
+msg_conteudo_arquivo: .asciiz "\nConteudo do arquivo :\n"
 
 .text
-
 .globl main
 
 main:
+    jal abrir_arquivo
+    bltz $v0, erro_abertura
+    move $s0, $v0
 
-    #abrir arquivo
-    
-    #----explicação das instruções-----
-    #instruções como li, elas carregam um número em um registrador;
-    #já instruções do tipo la carregam um endereço de uma variável em um registrador;
-    
-    li $v0, 13 #seleciona a syscall para a abertura do arquivo syscall 13
-    la $a0, arquivo #diz aonde o arquivo está
-    li $a1, 0 #define modo de leitura
-    li $a2, 0 
-    syscall # executa a operação
-    
-    bltz $v0, erro_abertura #verifica se é menor que zero, se for menor que 
-    #zero para a abertura do arquivo, ocorre um erro e é feito o desvio;
-
-    move $s0, $v0 #copia o que está em um registrador para outro;
-
-    #ler arquivo
-
-    li $v0, 14 #syscall 14, para leitura do arquivo
     move $a0, $s0
-    la $a1, buffer
-    li $a2, 1023
-    syscall
-
+    jal ler_arquivo
     bltz $v0, erro_leitura
+    beqz $v0, erro_arquivo_vazio
 
-    # Adiciona terminador nulo. Significa que coloca um \0 no final da string
     la $t0, buffer
     addu $t0, $t0, $v0
     sb $zero, 0($t0)
-    
-     # Ler quantidade de candidatos
-    la $t0, buffer
-    lb $t1, 0($t0)
 
-    addi $t1, $t1, -48#aqui é o cálculo para descobrir a quantidade de candidatos
-    #0 = 48
-    #1 = 49
-    #...
-    #9 = 57
+    la $a0, buffer
+    jal ler_quantidade_candidatos
+    bltz $v0, erro_qtd_invalida
+    sw $v0, qtd_candidatos
 
-    sw $t1, qtd_candidatos
+    li $v0, 4
+    la $a0, msg_qtd_candidatos
+    syscall
 
-    # Exibir quantidade de candidatos
     lw $a0, qtd_candidatos
     li $v0, 1
     syscall
-   
-    #exibir o que há dentro do arquivo
 
-    li $v0, 4 #syscall 4 imrpime uma string
+    li $v0, 4
+    la $a0, msg_conteudo_arquivo
+    syscall
+
+    li $v0, 4
     la $a0, buffer
     syscall
 
-  #erro ao fechar
+    j fechar_e_finalizar
 
-    li $v0, 16 # syscall 16 corresponde ao fechamento do arquivo
-    move $a0, $s0
+abrir_arquivo:
+    li $v0, 13
+    la $a0, arquivo
+    li $a1, 0
+    li $a2, 0
     syscall
+    jr $ra
 
-    j finalizar
-
-
-#erro na abertura do arquivo
-
-erro_abertura:
-
-    li $v0, 4
-    la $a0, msg_erro_abertura
+ler_arquivo:
+    li $v0, 14
+    la $a1, buffer
+    li $a2, 1023
     syscall
+    jr $ra
 
-    j finalizar
+ler_quantidade_candidatos:
+    move $t0, $a0
+    li $t1, 0
+    li $t2, 0
 
+ler_qtd_loop:
+    lbu $t3, 0($t0)
+    beqz $t3, ler_qtd_fim
+    li $t4, 10
+    beq $t3, $t4, ler_qtd_fim
+    li $t4, 13
+    beq $t3, $t4, ler_qtd_fim
 
-erro_leitura:
+    li $t4, '0'
+    blt $t3, $t4, ler_qtd_invalida
+    li $t5, '9'
+    bgt $t3, $t5, ler_qtd_invalida
 
+    addiu $t3, $t3, -48
+    mul $t1, $t1, 10
+    addu $t1, $t1, $t3
+    addiu $t2, $t2, 1
+    addiu $t0, $t0, 1
+    j ler_qtd_loop
+
+ler_qtd_fim:
+    beqz $t2, ler_qtd_invalida
+    blez $t1, ler_qtd_invalida
+    li $t4, MAX_CANDIDATOS
+    bgt $t1, $t4, ler_qtd_invalida
+    move $v0, $t1
+    jr $ra
+
+ler_qtd_invalida:
+    li $v0, -1
+    jr $ra
+
+fechar_e_finalizar:
     li $v0, 16
     move $a0, $s0
     syscall
+    j finalizar
 
+erro_abertura:
+    li $v0, 4
+    la $a0, msg_erro_abertura
+    syscall
+    j finalizar
+
+erro_leitura:
     li $v0, 4
     la $a0, msg_erro_leitura
     syscall
+    j fechar_e_finalizar
 
-    j finalizar
+erro_arquivo_vazio:
+    li $v0, 4
+    la $a0, msg_arquivo_vazio
+    syscall
+    j fechar_e_finalizar
 
+erro_qtd_invalida:
+    li $v0, 4
+    la $a0, msg_qtd_invalida
+    syscall
+    j fechar_e_finalizar
 
 finalizar:
-
     li $v0, 10
     syscall

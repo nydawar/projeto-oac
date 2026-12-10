@@ -1,4 +1,4 @@
-77;juelson;pp;4
-67;paulo;sab;1
-BRANCOS;0
-NULOS;1
+77;juelson;pp;0
+67;paulo;sab;0
+BRANCOS;1
+NULOS;0

@@ -1,4 +1,4 @@
-//Código funcional da urna em C Puro.
+///Código funcional da urna em C Puro.
 #include <stdio.h>
 #include <string.h>
 

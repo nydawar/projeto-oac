@@ -32,7 +32,8 @@ void addCandidato(int num, char nome[], char partido[], Candidato List[], int po
 
 /* Salva os candidatos no arquivo boletim.txt, quando a urna é inicializada.
  * O número de votos começa como 0.
- * Recebe a lista inteira e a quantidade de candidatos já cadastrados. */
+ * Como o boletim é gerado vazio, votos BRANCOS e NULOS entram no arquivo
+ * apenas como campos, também com 0. */
 void salvarBoletim(Candidato List[], int qtd) {
     FILE *arq = fopen("boletim.txt", "w");
     if (arq == NULL) {
@@ -44,8 +45,11 @@ void salvarBoletim(Candidato List[], int qtd) {
         fprintf(arq, "%d;%s;%s;%d\n", List[i].Numero, List[i].Nome, List[i].Partido, List[i].Votos);
     }
 
+    fprintf(arq, "BRANCOS;0\n");
+    fprintf(arq, "NULOS;0\n");
+
     fclose(arq);
-    printf("Boletim de urna salvo com %d candidato(s).\n", qtd);
+    printf("Boletim de urna salvo com %d candidato(s). Brancos: 0 | Nulos: 0\n", qtd);
 }
 
 int main() {

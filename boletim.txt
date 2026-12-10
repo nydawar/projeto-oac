@@ -1,4 +1,1 @@
-17;Joao;Partido Verde;0
-13;Maria;Partido Azul;0
-22;Pedro;Partido Amarelo;0
-40;Ana;Partido Vermelho;0
+12;Juao;Nenhum;0

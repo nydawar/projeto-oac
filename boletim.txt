@@ -1,1 +1,4 @@
-12;Juao;Nenhum;0
+77;juelson;pp;0
+67;paulo;sab;0
+BRANCOS;0
+NULOS;0
